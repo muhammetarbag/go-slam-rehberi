@@ -1,0 +1,94 @@
+<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>GO-SLAM · Uçuş defteri</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#142f37;font:17px/1.62 system-ui}main,header{max-width:1080px;margin:auto;padding:24px}header,nav,label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #c4cdc6}a,output,small{color:#00695f;font-weight:650}small,header,nav{font: bold 14px monospace}nav{justify-content:start;margin-bottom:32px}nav a{padding:10px 4px}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font:normal clamp(40px,6vw,76px)/1 Georgia;letter-spacing:-.045em;margin:16px 0}h2{font-size:34px;margin:12px 0 22px}p{max-width:78ch}section{padding:44px 0;border-bottom:1px solid #bcc8c0}article{background:#112f39;color:white;padding:clamp(16px,3vw,34px);border-radius:16px;display:grid;grid-template-columns:1.6fr 1fr;gap:30px;margin:26px 0}article output,article small{color:#80ebce}svg,img{width:100%;display:block}svg{align-self:center}input[type=range]{width:100%;accent-color:#30caae;margin:0 0 15px}select,button{font:inherit;background:white;color:#103540;border:1px solid #aac3bc;padding:8px;border-radius:7px;max-width:100%}button{cursor:pointer}button:hover{background:#dcf5ea}details{background:white;padding:16px 20px;border-bottom:1px solid #d7dfdb}summary{cursor:pointer;font-weight:bold}img{max-width:515px;margin:20px auto}aside{padding:12px 20px;border-left:4px solid #eb8656;background:#ffe9d7;margin:20px 0}code{font:16px monospace;overflow-wrap:anywhere}strong{color:#00695f}article b{color:#ffae76}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:right;padding:9px 2px;border-bottom:1px solid #cad7d4}td:first-child,th:first-child{text-align:left}@media(max-width:730px){article{grid-template-columns:1fr;gap:12px}main{padding:16px}nav{gap:6px}body{font-size:16px}}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf6f2;padding:16px;line-height:2;color:#154b46}</style>
+<header><span>GO-SLAM　 /　 UÇUŞ DEFTERİ</span><a href="https://doi.org/10.1109/TIM.2025.3538081">Özgün makale ↗</a></header><main>
+<nav><a href="#imu">01 Atalet</a><a href="#cam">02 Kamera</a><a href="#map">03 Füzyon</a><a href="#eq">04 Denklemler</a><a href="#exp">05 Deneyler</a></nav>
+<small>AVİYONİK　 /　 GÖRSEL-ATALETSEL ODOMETRİ</small>
+<h1>GPS kesilince konum<br>nasıl kestirilir?</h1>
+<p>Bir İHA binaya giriyor. Son GPS ölçümünden sonra kamerası sahnenin nasıl değiştiğini, IMU’su ise özgül kuvveti ve açısal hızı ölçüyor. Bu iki veriyle ne kadar yol aldığını kestirebilir. Peki nerede olduğunu ne kadar güvenle söyleyebilir?</p>
+<p><small>Üç etkileşimli model · 18 denklem · İki deney tablosu</small></p>
+<section id=imu><small>01　/　MAKALE III-B</small><h2>Küçük bir yanlılık nasıl metrelerce hataya dönüşür?</h2>
+<p>Gerçek yatay ivmesi sıfır olan bir araç düşün. İvmeölçer sürekli b kadar fazla okuyor. Başlangıç hız ve konum hataları sıfırsa ilk tümleme hız hatasını, ikincisi konum hatasını verir.</p>
+<article><svg id=plot viewBox="0 0 480 280" role=img aria-label="Zamana göre konum hatası"></svg><div>
+<label for=t>GPS kesintisi <output id=tv></output></label><input id=t type=range min=1 max=60 value=20>
+<label for=b>İvme yanlılığı <output id=bv></output></label><input id=b type=range min=0 max=100 value=20>
+<small>SON KONUM HATASI</small><h2 id=err></h2><div id=vel></div></div></article>
+<details><summary>Temele dön · İki kez integral almak</summary><p>Bir saniyede hızına b ekleniyorsa t saniyede hız hatası bt olur. Hız–zaman grafiğinin altındaki alan yer değiştirmedir. Hata doğrusu bir üçgen çizer. Tabanı t, yüksekliği bt olan üçgenin alanı ½bt²’dir. Süreyi iki katına çıkar, konum hatasının dört katına çıktığını kontrol et.</p></details>
+<p>Gerçekte IMU gövde eksenlerinde ölçer. Dünya takımındaki ivme için <code>a = R(f − bₐ) + g</code> kullanılır. R gövdeden dünyaya dönme matrisi, f ölçülen özgül kuvvet, g yerçekimi vektörüdür. R’yi jiroskopla güncellerken yapılan hata, yerçekiminin bir kısmını yatay ivme gibi gösterebilir. Yukarıdaki tek eksenli modelde bu etki, gürültü ve kamera düzeltmesi yoktur.</p>
+</section>
+<section id=cam><small>02　/　MAKALE III-C</small><h2>Kamera uzaklığı doğrudan görür mü?</h2>
+<p>Üstten görünüşte sabit bir köşeye bakan kamera sağa kayıyor. Aynı köşeyi iki karede eşleştir. Dönme yoksa yatay piksel kaymasının büyüklüğü <code>Δu = f B / Z</code>. Burada f = 400 piksel, B kameranın yatay hareketi, Z köşenin optik eksen boyunca derinliğidir.</p>
+<article><svg id=rays viewBox="0 0 480 270" role=img aria-label="İki kamera konumu ve gözlem ışınları"></svg><div>
+<label for=z>Derinlik <output id=zv></output></label><input id=z type=range min=2 max=20 value=8>
+<label for=base>Yanal hareket <output id=basev></output></label><input id=base type=range min=0 max=2 step=.1 value=.4>
+<small>GÖRÜNTÜDEKİ KAYMA</small><h2 id=shift></h2><div id=depth></div></div></article>
+<details><summary>Temele dön · Benzer üçgenler ve ölçek</summary><p>İğne deliği modelinde (u − cₓ)/f = X/Z. cₓ görüntü merkezinin yatay koordinatıdır. Kamera B kadar sağa kayınca X yerine X − B yaz. İki izdüşümü çıkarınca merkez terimi yok olur. B ve Z’yi birlikte ikiye katlarsan kayma aynı kalır. Tek başına bu gözlem metre cinsinden ölçeği belirlemez.</p></details>
+<p>Stereo düzende kameralar arası mesafe kalibre edilmiştir. Tek kamerada ise yeterli hareket uyarımı ve kalibrasyonla IMU metrik ölçeği kestirmeye yardımcı olur. Saf dönmede öteleme tabanı yoktur. Beyaz duvarda ise izlenecek belirgin köşe bulmak zorlaşır. Bu iki sorunu ayrı düşün.</p>
+</section>
+<section id=map><small>03　/　MAKALE III-A VE III-D</small><h2>İki ölçüm anlaşamazsa</h2>
+<p>VIO bir eksende 10 m, GPS 14 m bildiriyor. Bağımsız, sıfır ortalamalı Gauss hataları varsay. Her ölçümün ağırlığı <code>w = 1/σ²</code>. Standart sapmayı iki katına çıkarmak ağırlığı dörtte bire indirir.</p>
+<article><svg id=fusion viewBox="0 0 480 230" role=img aria-label="VIO, GPS ve birleşik kestirim"></svg><div>
+<label for=v>VIO σ <output id=vv></output></label><input id=v type=range min=.1 max=5 step=.1 value=1>
+<label for=g>GPS σ <output id=gv></output></label><input id=g type=range min=.1 max=5 step=.1 value=2>
+<label><span>GPS ölçümü var</span><input type=checkbox checked id=on></label><h2 id=estimate></h2><div id=weight></div></div></article>
+<details><summary>Yüksek lisans adımı · Amaç fonksiyonunu türet</summary><p>Bağımsız ölçümlerin olabilirlikleri çarpılır. Negatif logaritma çarpımı toplama dönüştürür. Sabitleri atınca J(x) = wᵥ(x−10)² + w₉(x−14)² kalır. Türevi sıfıra eşitle. 2wᵥ(x−10) + 2w₉(x−14) = 0. Böylece x = (10wᵥ + 14w₉)/(wᵥ + w₉). Düz bir önselle bu aynı zamanda MAP çözümüdür. İkinci türev pozitif olduğu için bu nokta minimumdur.</p><p>Çok boyutta skaler ağırlığın yerini ters kovaryans alır. Bir artık r için maliyet rᵀΣ⁻¹r olur. Aynı IMU verisi iki farklı kestirime girdiyse bağımsızlık varsayımını sorgula. İlişkili bilgiyi iki kez saymak yapay bir kesinlik yaratabilir.</p></details>
+<aside>Üç model de öğretim amaçlıdır. GO-SLAM’ın uçuş kaydını veya tam çözücüsünü çalıştırmaz. GPS kutusunu kapatmak yalnızca bu andaki mutlak ölçümü kaldırır. Geçmişten gelen bilgi gerçek bir kayan pencerede korunabilir.</aside>
+</section>
+<section id=eq><small>04　/　MAKALE II–IV</small><h2>Denklem okuma defteri</h2>
+<p>Başlıkları açarak denklemlerin sadeleştirilmiş gösterimlerini incele. Numaralar makaledeki sırayı izler. Özellikle matris ifadelerinde ara dönüşümler kısaltılmıştır. İlk okumada (5)–(12) arasına odaklan. İlk dört denklem koordinat dönüşümünü, son altısı uçuş planlamasını ele alır.</p>
+<details><summary>1–4 · Enlemden Kartezyen konuma</summary><pre>(1) N = a / √(1 − e² sin²φ)
+(2) X = (N + h) cosφ cosλ
+(3) Y = (N + h) cosφ sinλ
+(4) Z = (N b²/a² + h) sinφ</pre><p>N, elipsoidin enleme bağlı asal düşey eğrilik yarıçapıdır. (1)’de a büyük yarı eksen, e dışmerkezlik, φ enlemdir. (2) ve (3)’te (N+h) cos φ ekvator düzlemindeki uzaklığı verir. Boylam λ bu uzaklığı X ve Y bileşenlerine ayırır. (4)’te b küçük yarı eksendir. Ekvator ve sıfır boylamda h=0 için (a,0,0) elde etmelisin. ECEF’in merkezi Dünya merkezidir. İlk ölçümü yerel başlangıç yapmak ayrıca öteleme, yerel eksenlere geçmek de dönme gerektirir.</p></details><details><summary>5–7 · Pencerede hangi bilinmeyenler var?</summary><pre>(5) X = [x₀, x₁, …, xᵢ, δ…]
+(6) xᵢ = [p, v, q, b_g, b_a]ᵀ
+(7) x_bc = [p_bc, q_bc]</pre><p>Her xᵢ bir ana aittir. (6)’da p konum, v hız, q yönelimi temsil eden birim kuaterniyon, b_g ve b_a jiroskop ve ivmeölçer yanlılıklarıdır. (7) kamera ile gövde arasındaki sabit öteleme ve dönmeyi içerir. Kamera merkeziyle IMU aynı yerde varsayılırsa dönme sırasında yapay öteleme oluşabilir. (5)’in sonundaki δ terimlerinin tanımı kaynakta açık değil. Bunlara kesin bir fiziksel anlam yüklemiyoruz.</p></details><details><summary>8 · GPS artığı</summary><pre>(8) r_GPS = p_GPS − p_öngörü</pre><p>Ölçülen konumdan durumun öngördüğü konumu çıkar. Aynı zaman ve koordinat takımında karşılaştır. Örneğin gözlem 12 m, kestirim 10 m ise bu eksenin artığı +2 m’dir. Uydu sayısı makalede kalite göstergesi olarak kullanılıyor. Artığın tek başına küçülmesi uydu sayısının arttığını kanıtlamaz.</p></details><details><summary>9 · IMU ön tümlemesi</summary><pre>(9) r_IMU = [r_p, r_v, r_q, Δb_g, Δb_a]ᵀ
+r_p = Rᵀ(Δp − vΔt + ½gΔt²) − Δp_IMU
+r_v = Rᵀ(Δv + gΔt) − Δv_IMU
+r_q = 2 vec(qᵢ⁻¹ ⊗ qⱼ ⊗ Δq_IMU⁻¹)</pre><p>İki görüntü arasında çok sayıda IMU örneği vardır. Bunları başlangıç gövde takımına göre göreli hareket ölçümlerinde özetle. İlk satırda konum değişiminden başlangıç hızının etkisini ayır, yerçekimini denklemdeki işaret kuralıyla hesaba kat, R ile eksenleri dönüştür ve ön tümleme sonucunu çıkar. İkinci satır hız tutarlılığını sınar. Üçüncü satırda ⊗ kuaterniyon çarpımıdır. Ters dönmelerle göreli dönme hatası bulunur. Küçük açılarda birim hata kuaterniyonunun vektör kısmının iki katı yaklaşık açı hatasıdır. Son iki satır ardışık yanlılık farklarını sınırlar. Basılı hız satırında k−1,k ve k,k+1 indisleri bir arada. Uygulamadan önce bu zaman aralıklarını doğrula.</p></details><details><summary>10–11 · Üç boyuttan piksele dönüş</summary><pre>(10) r_cam = u_gözlem − π(Pⱼ)
+(11) Pⱼ = Tⱼ←ᵢ(π⁻¹(uᵢ) / ζ)</pre><p>Önce (11)’i içten dışa oku. İlk pikseli iç kalibrasyonla bir görüş ışınına geri taşı. 1/ζ ile derinlik ölçeğini uygula. Kamera–gövde ve gövde–dünya dönüşümlerini sırayla kullan. Ardından noktayı j anındaki kameraya taşı. (10)’da noktanın beklenen pikselini gözlemle karşılaştır. Örneğin (320,240) ve (323,244) arasındaki Öklid uzaklığı √(3²+4²) = 5 pikseldir. Kaynak metin π için geri izdüşüm ifadesini kullanırken (11)’de ters simge bulunur. İşlemin giriş ve çıkış boyutlarını esas al.</p></details><details><summary>12 · Kayan pencere ve MAP</summary><pre>(12) min_X [‖r₀ − H₀X‖² + Σ ‖r_IMU‖²_W + Σ ‖r_GPS‖²_W + Σ ‖r_cam‖²_W]</pre><p>İlk terim önceki bilgiyi, diğerleri IMU, GPS ve görsel ölçümlerin uyuşmazlıklarını taşır. m pencere içindeki durumların sayısını, L görsel eşleşme indislerini temsil eder. Her yeni karede durumları birlikte düzelt. Eski durum pencereden çıkarken etkisi bir önselde özetlenebilir. Sayısal çözümde r(X+Δ) ≈ r(X)+JΔ yazılır. J artıkların duruma göre türev matrisidir. W ters kovaryans ise Gauss–Newton adımı (JᵀWJ)Δ = −JᵀWr sistemini çözer. Bu son adım genel bir açıklamadır. Makale GPS artığı ve öznitelik sayısı için eşiklerden söz eder, sayısal değerlerini vermez.</p></details><details><summary>13–15 · Bir yolun maliyeti</summary><pre>(13) J_nav = min [J_T, J_DY, J_YP] · μ
+(14) J(T) = ∫₀ᵀ ‖u(t)‖² dt + ρT
+(15) e_c = (‖u_d‖² + ρ) τ</pre><p>μ üç maliyetin ağırlıklarını taşır. (13)’teki J_T, J_DY ve J_YP gösterimlerini kaynak biçimiyle oku. (14)’te T toplam süre, u kontrol girdisi ve ρ zaman cezasıdır. Sabit u_d için kare normu integral dışına çıkarıp τ ile çarptığında (15)’i elde edersin. Örneğin norm 2, ρ=1 ve τ=3 ise maliyet 15 olur. Makale (13)’te J_DY, (17)’de J_DF yazıyor. İkisinin eşdeğer olduğu açıkça belirtilmemiştir.</p></details><details><summary>16–18 · Mesafe ve bakış yönü</summary><pre>(16) γ_max = (1 − ζ/ζ_max)(d_max − d_min) + d_min
+(17) J_DF = Σ [p(d_min − ‖δₖ‖)² + p(‖δₖ‖ − γ_max)²]
+(18) J_YP = Σ (ψᵥ − ψ_yp,v)²</pre><p>Karmaşıklık ζ sıfırsa (16) en büyük mesafeyi verir. ζ en yüksek değere ulaşınca alt sınır kalır. 2–8 m aralığında yarı karmaşıklık 5 m verir. (17)’de δ hedefe uzanan vektördür. Normu mesafeyi verir. İki terim alt ve üst sınır ihlallerini ele alır. p fonksiyonunun tam biçimi metinde açıklanmamıştır. (18) sapma açısı ile istenen yön farklarının karelerini toplar. ±180° sınırında açı sarımını düşün. 179° ile −179° arasındaki en kısa fark 2°’dir.</p></details>
+</section>
+<section id=exp><small>05　/　MAKALE V–VI</small><h2>Sonuçları ölçüte göre oku</h2>
+<label>Tablo I<select id=metric><option>Ortalama konum hatası (m)</option><option>En büyük konum hatası (m)</option><option>Ortalama yönelim hatası (°)</option><option>En büyük yönelim hatası (°)</option></select></label>
+<div id=bars></div><p id=finding></p>
+<h3>Tablo II · Dışarıdan içeriye uçuş</h3>
+<table><tr><th>Yöntem<th>Ort. (s)<th>Std. (s)<th>Min. (s)<th>Maks. (s)<tr><td>VIO<td>20,14<td>1,12<td>18,33<td>22,76<tr><td>GO-SLAM<td>20,34<td>0,53<td>19,12<td>21,19</table>
+<p>GO-SLAM’ın ortalama süresi 0,20 s daha uzun. Standart sapması yaklaşık %53 daha düşük. Bu örneklerde uçuş süresi daha tutarlı. Deneme sayısı ve ham veriler olmadan farkın istatistiksel anlamlılığını çıkaramayız.</p>
+<aside>Şekil 7 hakkındaki metin üst uçta çok sayıda aykırı değerden söz ediyor. Şekilde VIO kutusunun altında tek bir işaret seçiliyor. Metindeki iddiayı ham veriler olmadan doğrulanmış sayma.</aside>
+<h3>Kendi araştırman için kritik ayrım</h3>
+<p>Kesintili GPS ile uçuş, başlangıçtan sona GPS’siz uçuş ve önceden haritalanmış bir binada yeniden konum belirleme üç ayrı deneydir. İlkinde GPS geri döndüğünde biriken hata düzeltilebilir. İkincisinde dış referans yoksa başlangıç noktasının dünya üzerindeki konumu ve mutlak baş açısı genel olarak gözlenemez. Üçüncüsünde harita bir referans sunabilir.</p>
+<p>VIO ardışık hareketi kestirir. SLAM ayrıca haritayı ve araç pozlarını birlikte kestirir. Daha önce görülen bir yere dönmek, doğru eşleşme sağlanırsa geçmiş pozları birbirine bağlar. Bu bağ yerel haritayı tutarlı kılabilir. Tek başına haritaya coğrafi koordinat kazandırmaz.</p>
+<h3>Bir araştırma sorusu dene</h3>
+<p>GPS’siz bir kayıtta izlenen köşelerin görüntüye ne kadar yayıldığı, yalnızca köşe sayısına göre konum hatasındaki artışı daha erken haber verir mi?</p>
+<ol><li>Aynı kamera–IMU kayıtlarını iki kez işle. Birinde yalnız köşe sayısını, diğerinde ayrıca dolu görüntü ızgarası hücrelerinin oranını kaydet. Kestiriciyi sabit tut.</li><li>Bağımsız referans yörüngeyle başlangıçta hizala. Her 10 saniyelik aralıktaki göreli öteleme hatasını ölç. Başarısız izleme aralıklarını ayrıca say.</li><li>Eşikleri ayrı bir geliştirme kaydında seç. Testte aynı yanlış alarm oranında hata artışını ne kadar erken saptadığını karşılaştır. Aydınlatma, hız ve hareket bulanıklığını kaydet.</li></ol>
+<p>Bu bir hipotez önerisidir. Özgünlüğü için literatür taraması gerekir. Makalenin V. bölümü referans olarak GPS ve IMU’dan söz ediyor. Referans ile kestiricinin ölçüm bağımsızlığı ve kesinti süreleri burada netleşmiyor. Bu nedenle “sürüklenmesiz” ifadesini sınırsız GPS kesintisi için kanıt sayma.</p>
+<h3>Kendini sına</h3><p>GPS geri geldiğinde artık büyük. Bu tek başına GPS’in hatalı olduğunu kanıtlar mı?</p>
+<button onclick="answer.textContent='Tekrar düşün. VIO da kesinti boyunca sürüklenmiş olabilir.'">Evet</button> <button onclick="answer.textContent='Doğru. Artık iki tahminin uyuşmazlığını gösterir. Ölçüm kalitesi, zaman eşlemesi ve kestirim belirsizliği de incelenmeli.'">Hayır</button><p role=status id=answer></p>
+</section><p><small>Kaynak · M. Wicaksono ve S. Y. Shin, IEEE TIM 74 (2025), 7503408. DOI 10.1109/TIM.2025.3538081. Modeller ve eleştirel notlar bu rehbere aittir.</small></p></main>
+<script>
+const el=id=>document.getElementById(id), val=id=>+el(id).value, fmt=(n,d=2)=>n.toFixed(d).replace('.',','), put=(id,s)=>el(id).textContent=s
+const mint='#80ebce',orange='#ffae76',line=(x,y,u,v,c='#49636a')=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+c+'" stroke-width="2"/>',txt=(x,y,s)=>'<text fill="white" font-size="16" x="'+x+'" y="'+y+'">'+s+'</text>'
+function render(){
+let t=val('t'),b=val('b')/1000,h=b*t*t/2,H=Math.max(1,Math.ceil(h))
+for(let [id,k,u] of [['t',0,' s'],['b',0,' mm/s²'],['z',0,' m'],['base',1,' m'],['v',1,' m'],['g',1,' m']])put(id+'v',fmt(val(id),k)+u)
+put('err',fmt(h)+' m');put('vel','Hız hatası '+fmt(b*t,3)+' m/s')
+let svg=txt(54,19,'Konum hatası (m)')+txt(48,267,'0')+txt(395,267,t+' s')
+for(let j=0;j<=4;j++)svg+=line(56,235-49*j,451,235-49*j)+txt(0,240-49*j,fmt(H*j/4,2))
+el('plot').innerHTML=svg+'<path d="M56 235 Q253.5 235 451 '+(235-h/H*196)+'" fill="none" stroke="'+mint+'" stroke-width="4"/>'
+let z=val('z'),B=val('base'),d=400*B/z,x=170+B*90,y=208-z*9
+el('rays').innerHTML=line(30,208,450,208)+line(170,208,170,y,mint)+line(x,208,170,y,orange)+txt(185,y+6,'Köşe')+txt(82,232,'İlk kare')+txt(x+4,232,'İkinci kare')+txt(20,262,'Şematik görünüş · Eksen ölçekleri farklı')
+put('shift',fmt(d,1)+' px');put('depth',B?'Kayma 1 px fazla ölçülürse derinlik '+fmt(400*B/(d+1))+' m çıkar.':'Taban sıfır. Derinlik bu iki ışından bulunamaz.')
+let a=val('v')**2,c=val('g')**2,p=el('on').checked?a/(a+c):0
+el('g').disabled=!el('on').checked
+put('estimate',fmt(10+4*p)+' m');put('weight','GPS ağırlık payı %'+fmt(100*p,1))
+el('fusion').innerHTML=line(55,120,420,120)+line(55,80,55,155,orange)+txt(20,64,'VIO 10 m')+(p?line(420,80,420,155,orange)+txt(362,64,'GPS 14 m'):'')+line(55+365*p,119,55+365*p,178,mint)+txt(132,208,'Birleşik kestirim')
+let n=el('metric').selectedIndex,rows=[['ORB-SLAM',12.929,29.286,.369,1.029],['VIO',10.974,24.606,.148,1.689],['GO-SLAM',1.925,10.750,.090,1.829]],max=Math.max(...rows.map(r=>r[n+1]))
+el('bars').innerHTML=rows.map(r=>'<p>'+r[0]+'　'+fmt(r[n+1],3)+'</p><div style="height:12px;background:'+(r[0]=='GO-SLAM'?'#087768':'#748994')+';width:'+100*r[n+1]/max+'%"></div>').join('')
+put('finding',n==3?'En küçük maksimum hata ORB-SLAM’da. GO-SLAM 1,829° ile en yüksek değere sahip. Ortalama başarı uç değerleri gizleyebilir.':'Bu ölçütte en düşük hata GO-SLAM’da. En büyük yönelim hatasına geçip sıralamayı karşılaştır.')
+}
+document.addEventListener('input',render);render()
+</script></html>
